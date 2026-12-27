@@ -9,6 +9,12 @@
 // every table hit is verified byte for byte, so hash collisions and
 // lines differing in any single byte stay distinct. No decoding: the
 // comparison and the output are byte-exact for any UTF-8 content.
+//
+// Revision note (finisher repair): the table grows at 72% load and
+// rehashes from the kept copies themselves, so no second pass over the
+// input and no per-line string allocation ever happens; short kept
+// lines copy byte-wise, long ones use copyWithin, and a line already
+// sitting at the compaction frontier is not copied at all.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 
 const name = readdirSync("/input").find((entry) => entry.endsWith(".in")) as string;
@@ -56,6 +62,8 @@ if (n === 0) {
         lens[slot] = len;
         w = d;
         if (++distinct === growAt) {
+          // Grow: rehash kept copies (hash recomputed backward, same
+          // FNV-1a order as the scan) into a table twice the size.
           const oldStarts = starts;
           const oldLens = lens;
           cap <<= 1;
