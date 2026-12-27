@@ -17,13 +17,14 @@
 // sitting at the compaction frontier is not copied at all.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 
-const name = readdirSync("/input").find((entry) => entry.endsWith(".in")) as string;
-const buf = readFileSync("/input/" + name);
+const inDir = process.env.MAKEFUN_INPUT_DIR || "/input";
+const name = readdirSync(inDir).find((entry) => entry.endsWith(".in")) as string;
+const buf = readFileSync(inDir + "/" + name);
 const a = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
 const n = a.length;
 
 if (n === 0) {
-  writeFileSync("/output/" + name.slice(0, -3) + ".out", buf);
+  writeFileSync((process.env.MAKEFUN_OUTPUT_DIR || "/output") + "/" + name.slice(0, -3) + ".out", buf);
 } else {
   // Table sized from the file: about one slot per four input bytes,
   // doubled if distinct lines ever fill it past 72%.
@@ -101,7 +102,7 @@ if (n === 0) {
 
   const out = buf.subarray(w);
   writeFileSync(
-    "/output/" + name.slice(0, -3) + ".out",
+    (process.env.MAKEFUN_OUTPUT_DIR || "/output") + "/" + name.slice(0, -3) + ".out",
     a[n - 1] === 10 ? out : Buffer.concat([out, Buffer.from("\n")]),
   );
 }
